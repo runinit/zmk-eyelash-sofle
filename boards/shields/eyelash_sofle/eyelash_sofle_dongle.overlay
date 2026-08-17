@@ -5,21 +5,21 @@
  *
  * Eyelash Sofle dongle overlay.
  *
- * SuperMini nRF52840 (nice_nano_v2 class) acting as the split central with
+ * SuperMini nRF52840 (nice!nano v2 compatible) acting as the split central with
  * no keys, no display, no RGB, no encoder. It forwards keypress and sensor
  * events from the left/right peripherals to the host over USB.
  *
- * The shared shield dtsi is pulled in unchanged so the dongle inherits the
- * matrix transform, physical layout, encoder stub, and sensors wiring (the
- * encoder stays disabled since the dongle has no physical EC11 attached).
- * The kscan is overridden to a mock so no local key matrix is scanned.
+ * Only the common matrix transform and physical layout are included. Hardware
+ * nodes for the halves are deliberately excluded because the dongle has no
+ * key matrix, battery gauge, encoder, display, RGB, or backlight.
  */
 
-#include "eyelash_sofle.dtsi"
+#include "eyelash_sofle-layouts.dtsi"
 
 / {
     chosen {
         zmk,kscan = &mock_kscan;
+        zmk,physical-layout = &eyelash_sofle_layout;
     };
 
     mock_kscan: mock_kscan_0 {
@@ -27,5 +27,20 @@
         columns = <0>;
         rows = <0>;
         events = <0>;
+    };
+
+    /* Disabled locally; reserves sensor index 0 for the left encoder. */
+    remote_encoder: encoder_remote {
+        compatible = "alps,ec11";
+        a-gpios = <&gpio1 10 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        b-gpios = <&gpio1 14 (GPIO_ACTIVE_HIGH | GPIO_PULL_UP)>;
+        steps = <40>;
+        status = "disabled";
+    };
+
+    sensors {
+        compatible = "zmk,keymap-sensors";
+        triggers-per-rotation = <20>;
+        sensors = <&remote_encoder>;
     };
 };
